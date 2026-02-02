@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ฐานข้อมูลยาเม็ดเปลือย</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Prompt', sans-serif;
+    }
+    
+    .gradient-bg {
+      background: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 25%, #93c5fd 50%, #60a5fa 75%, #3b82f6 100%);
+    }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.2);
+    }
+    
+    .search-input:focus {
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+    }
+    
+    .pill-shape {
+      border-radius: 50px;
+    }
+    
+    .modal-overlay {
+      backdrop-filter: blur(8px);
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .float-animation {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    
+    .pulse-soft {
+      animation: pulse-soft 2s ease-in-out infinite;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="gradient-bg min-h-full w-full overflow-auto"><!-- Decorative Elements -->
+   <div class="fixed top-10 left-10 text-4xl float-animation opacity-60 pointer-events-none">
+    💊
+   </div>
+   <div class="fixed top-20 right-16 text-3xl float-animation opacity-50 pointer-events-none" style="animation-delay: 0.5s;">
+    🏥
+   </div>
+   <div class="fixed bottom-32 left-20 text-3xl float-animation opacity-40 pointer-events-none" style="animation-delay: 1s;">
+    💉
+   </div>
+   <div class="fixed bottom-20 right-10 text-4xl float-animation opacity-50 pointer-events-none" style="animation-delay: 1.5s;">
+    🩺
+   </div>
+   <div class="container mx-auto px-4 py-8 relative z-10"><!-- Header Section -->
+    <header class="text-center mb-10">
+     <div class="inline-block bg-white/80 backdrop-blur-sm rounded-3xl px-8 py-6 shadow-xl mb-6">
+      <h1 id="main-title" class="text-2xl md:text-3xl lg:text-4xl font-bold text-blue-800 mb-2">🏥 ฐานข้อมูลการพิสูจน์เอกลักษณ์ยาเม็ดเปลือย</h1>
+      <p id="hospital-name" class="text-lg md:text-xl text-blue-600 font-medium">โรงพยาบาลสามเงา 💊</p>
+     </div>
+    </header><!-- Search Section -->
+    <section class="max-w-2xl mx-auto mb-10">
+     <div class="bg-white/90 backdrop-blur-sm rounded-3xl p-6 md:p-8 shadow-xl"><label for="search-input" class="block text-lg font-semibold text-blue-800 mb-4 text-center"> 🔍 ค้นหาข้อมูลยา </label>
+      <div class="flex flex-col sm:flex-row gap-4"><input type="text" id="search-input" placeholder="พิมพ์ชื่อสามัญยาที่ต้องการค้นหา..." class="search-input flex-1 px-6 py-4 text-lg border-2 border-blue-200 rounded-full focus:outline-none focus:border-blue-500 transition-all"> <button id="search-btn" onclick="searchMedicine()" class="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold px-8 py-4 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:scale-105 active:scale-95"> 🔎 ค้นหา </button>
+      </div>
+     </div>
+    </section><!-- Results Section -->
+    <section id="results-section" class="max-w-6xl mx-auto hidden">
+     <div class="bg-white/90 backdrop-blur-sm rounded-3xl p-6 md:p-8 shadow-xl">
+      <h2 class="text-xl md:text-2xl font-bold text-blue-800 mb-6 text-center">📋 ผลการค้นหา</h2>
+      <div id="results-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"><!-- Results will be inserted here -->
+      </div>
+     </div>
+    </section>
+   </div><!-- Modal -->
+   <div id="modal-overlay" class="modal-overlay fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div id="modal-content" class="bg-white rounded-3xl max-w-2xl w-full max-h-[90%] overflow-y-auto shadow-2xl"><!-- Modal content will be inserted here -->
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      main_title: '🏥 ฐานข้อมูลการพิสูจน์เอกลักษณ์ยาเม็ดเปลือย',
+      hospital_name: 'โรงพยาบาลสามเงา 💊',
+      primary_color: '#1e40af',
+      secondary_color: '#3b82f6',
+      background_color: '#e0f2fe',
+      text_color: '#1e3a8a',
+      accent_color: '#60a5fa'
+    };
+    
+    let config = { ...defaultConfig };
+    
+    // Element SDK initialization
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (newConfig) => {
+          config = { ...defaultConfig, ...newConfig };
+          updateUI();
+        },
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.background_color || defaultConfig.background_color,
+              set: (value) => { cfg.background_color = value; window.elementSdk.setConfig({ background_color: value }); }
+            },
+            {
+              get: () => cfg.secondary_color || defaultConfig.secondary_color,
+              set: (value) => { cfg.secondary_color = value; window.elementSdk.setConfig({ secondary_color: value }); }
+            },
+            {
+              get: () => cfg.text_color || defaultConfig.text_color,
+              set: (value) => { cfg.text_color = value; window.elementSdk.setConfig({ text_color: value }); }
+            },
+            {
+              get: () => cfg.primary_color || defaultConfig.primary_color,
+              set: (value) => { cfg.primary_color = value; window.elementSdk.setConfig({ primary_color: value }); }
+            },
+            {
+              get: () => cfg.accent_color || defaultConfig.accent_color,
+              set: (value) => { cfg.accent_color = value; window.elementSdk.setConfig({ accent_color: value }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['main_title', cfg.main_title || defaultConfig.main_title],
+          ['hospital_name', cfg.hospital_name || defaultConfig.hospital_name]
+        ])
+      });
+    }
+    
+    function updateUI() {
+      document.getElementById('main-title').textContent = config.main_title || defaultConfig.main_title;
+      document.getElementById('hospital-name').textContent = config.hospital_name || defaultConfig.hospital_name;
+    }
+    
+    // JSONP callback function
+    let jsonpCallback = null;
+    
+    function searchMedicine() {
+      const searchTerm = document.getElementById('search-input').value.trim();
+      
+      if (!searchTerm) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'กรุณากรอกข้อมูล',
+          text: 'โปรดพิมพ์ชื่อสามัญยาที่ต้องการค้นหา',
+          confirmButtonText: 'ตกลง',
+          confirmButtonColor: '#3b82f6'
+        });
+        return;
+      }
+      
+      // Show loading
+      Swal.fire({
+        title: '🔍 กำลังค้นหา...',
+        html: 'กำลังดึงข้อมูลจากฐานข้อมูล<br>กรุณารอสักครู่',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+      
+      // Create unique callback name
+      const callbackName = 'jsonpCallback_' + Date.now();
+      
+      // Define callback function
+      window[callbackName] = function(response) {
+        // Clean up
+        delete window[callbackName];
+        const scriptTag = document.getElementById('jsonp-script');
+        if (scriptTag) scriptTag.remove();
+        
+        Swal.close();
+        
+        if (response.status === 'success' && response.data && response.data.length > 0) {
+          displayResults(response.data);
+          Swal.fire({
+            icon: 'success',
+            title: '✅ พบข้อมูลยา',
+            text: `พบข้อมูลยา ${response.data.length} รายการ`,
+            confirmButtonText: 'ดูผลลัพธ์',
+            confirmButtonColor: '#3b82f6',
+            timer: 2000,
+            timerProgressBar: true
+          });
+        } else {
+          document.getElementById('results-section').classList.add('hidden');
+          Swal.fire({
+            icon: 'info',
+            title: '😔 ไม่พบข้อมูล',
+            text: 'ไม่พบข้อมูลยาที่คุณค้นหา',
+            confirmButtonText: 'ลองค้นหาใหม่',
+            confirmButtonColor: '#3b82f6'
+          });
+        }
+      };
+      
+      // Create script tag for JSONP
+      const script = document.createElement('script');
+      script.id = 'jsonp-script';
+      script.src = `https://script.google.com/macros/s/AKfycbzeAg0KnnWnT2zPqvwhO8tv2BWM_7NC3Hw3zFBe9fwrmCx1Mq_Rt4LmxXqaHTqGz0Rq/exec?action=search&searchTerm=${encodeURIComponent(searchTerm)}&callback=${callbackName}`;
+      
+      script.onerror = function() {
+        delete window[callbackName];
+        Swal.fire({
+          icon: 'error',
+          title: '❌ เกิดข้อผิดพลาด',
+          text: 'ไม่สามารถเชื่อมต่อกับฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง',
+          confirmButtonText: 'ตกลง',
+          confirmButtonColor: '#3b82f6'
+        });
+      };
+      
+      document.body.appendChild(script);
+    }
+    
+    function displayResults(data) {
+      const resultsSection = document.getElementById('results-section');
+      const resultsContainer = document.getElementById('results-container');
+      
+      resultsContainer.innerHTML = '';
+      
+      data.forEach((medicine, index) => {
+        const card = document.createElement('div');
+        card.className = 'card-hover bg-gradient-to-br from-blue-50 to-white rounded-2xl p-5 border-2 border-blue-100 shadow-md';
+        
+        const imageHtml = medicine.url ? 
+          `<img src="${medicine.url}" alt="${medicine.ชื่อสามัญทางยา || 'รูปยา'}" class="w-full h-40 object-contain rounded-xl bg-gray-50 mb-4" loading="lazy" onerror="this.style.background='linear-gradient(135deg, #dbeafe, #bfdbfe)'; this.alt='ไม่สามารถโหลดรูปภาพได้'; this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>💊</text></svg>';">` :
+          `<div class="w-full h-40 rounded-xl bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center mb-4"><span class="text-6xl">💊</span></div>`;
+        
+        card.innerHTML = `
+          ${imageHtml}
+          <h3 class="text-lg font-bold text-blue-800 mb-2 truncate">${medicine.ชื่อสามัญทางยา || '-'}</h3>
+          <div class="space-y-1 text-sm text-gray-600 mb-4">
+            <p><span class="font-medium text-blue-700">💪 ความแรง:</span> ${medicine.ความแรง || '-'}</p>
+            <p><span class="font-medium text-blue-700">🏷️ ชื่อการค้า:</span> ${medicine.ชื่อการค้า || '-'}</p>
+            <p><span class="font-medium text-blue-700">🎨 สี:</span> ${medicine.สี || '-'}</p>
+          </div>
+          <button 
+            onclick='showDetail(${JSON.stringify(medicine).replace(/'/g, "\\'")})'
+            class="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-medium py-3 px-4 rounded-full shadow-md hover:shadow-lg transition-all transform hover:scale-105 active:scale-95"
+          >
+            📖 คลิกดูรายละเอียด
+          </button>
+        `;
+        
+        resultsContainer.appendChild(card);
+      });
+      
+      resultsSection.classList.remove('hidden');
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    
+    function showDetail(medicine) {
+      const modalOverlay = document.getElementById('modal-overlay');
+      const modalContent = document.getElementById('modal-content');
+      
+      const imageHtml = medicine.url ? 
+        `<img src="${medicine.url}" alt="${medicine.ชื่อสามัญทางยา || 'รูปยา'}" class="w-full h-64 object-contain rounded-2xl bg-gray-50" loading="lazy" onerror="this.style.background='linear-gradient(135deg, #dbeafe, #bfdbfe)'; this.alt='ไม่สามารถโหลดรูปภาพได้'; this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>💊</text></svg>';">` :
+        `<div class="w-full h-64 rounded-2xl bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center"><span class="text-8xl">💊</span></div>`;
+      
+      modalContent.innerHTML = `
+        <div class="p-6 md:p-8">
+          <div class="flex justify-between items-start mb-6">
+            <h2 class="text-2xl font-bold text-blue-800 flex items-center gap-2">
+              💊 รายละเอียดยา
+            </h2>
+            <button 
+              onclick="closeModal()"
+              class="text-gray-400 hover:text-gray-600 text-3xl font-light transition-colors"
+            >
+              ×
+            </button>
+          </div>
+          
+          ${imageHtml}
+          
+          <div class="mt-6 space-y-4">
+            <div class="bg-blue-50 rounded-2xl p-4">
+              <h3 class="text-xl font-bold text-blue-800 mb-1">${medicine.ชื่อสามัญทางยา || '-'}</h3>
+              <p class="text-blue-600">${medicine.ชื่อการค้า || '-'}</p>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-sm text-gray-500 mb-1">💪 ความแรง</p>
+                <p class="font-semibold text-gray-800">${medicine.ความแรง || '-'}</p>
+              </div>
+              
+              <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-sm text-gray-500 mb-1">🏭 ผู้ผลิต/นำเข้า</p>
+                <p class="font-semibold text-gray-800 text-sm">${medicine.ผู้รับอนุญาตผลิตหรือผู้รับอนุญาตนำเข้า || '-'}</p>
+              </div>
+              
+              <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-sm text-gray-500 mb-1">💊 รูปแบบเภสัชภัณฑ์</p>
+                <p class="font-semibold text-gray-800">${medicine.รูปแบบเภสัชภัณฑ์ || '-'}</p>
+              </div>
+              
+              <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-sm text-gray-500 mb-1">🔵 รูปร่างลักษณะ</p>
+                <p class="font-semibold text-gray-800">${medicine.รูปร่างลักษณะ || '-'}</p>
+              </div>
+              
+              <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-sm text-gray-500 mb-1">🎨 สี</p>
+                <p class="font-semibold text-gray-800">${medicine.สี || '-'}</p>
+              </div>
+              
+              <div class="bg-gray-50 rounded-xl p-4">
+                <p class="text-sm text-gray-500 mb-1">✨ สัญลักษณ์บนเม็ดยา</p>
+                <p class="font-semibold text-gray-800">${medicine.สัญลักษณ์บนเม็ดยา || '-'}</p>
+              </div>
+              
+              <div class="bg-gray-50 rounded-xl p-4 sm:col-span-2">
+                <p class="text-sm text-gray-500 mb-1">📏 ขนาดโดยประมาณ (mm)</p>
+                <p class="font-semibold text-gray-800">${medicine['ขนาดโดยประมาณ (mm)'] || '-'}</p>
+              </div>
+            </div>
+          </div>
+          
+          <button 
+            onclick="closeModal()"
+            class="w-full mt-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold py-4 px-6 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:scale-105 active:scale-95"
+          >
+            ✅ ปิด
+          </button>
+        </div>
+      `;
+      
+      modalOverlay.classList.remove('hidden');
+      modalOverlay.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+    
+    function closeModal() {
+      const modalOverlay = document.getElementById('modal-overlay');
+      modalOverlay.classList.add('hidden');
+      modalOverlay.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+    
+    // Close modal when clicking outside
+    document.getElementById('modal-overlay').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    });
+    
+    // Search on Enter key
+    document.getElementById('search-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        searchMedicine();
+      }
+    });
+    
+    // Initialize UI
+    updateUI();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c78522cc78645c4',t:'MTc3MDAyMDk2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
